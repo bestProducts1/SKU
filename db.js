@@ -5,9 +5,11 @@ const SHOES_SHEET_URL = PRODUCT_SHEET_URL.replace('gid=1967485424','gid=53110600
 
 const COMBOS_SHEET_URL = PRODUCT_SHEET_URL.replace('gid=1967485424','gid=826113014');
 
+const ELECTRONICS_SHEET_URL = PRODUCT_SHEET_URL.replace('gid=1967485424','gid=612031028');
+
 const CACHE_DURATION = 5 * 60 * 1000;
-const PRODUCT_CACHE_KEY = "bestProducts1SkuProductsV3_Combos";
-const PRODUCT_TIME_KEY = "bestProducts1SkuProductsTimeV3_Combos";
+const PRODUCT_CACHE_KEY = "bestProducts1SkuProductsV4_UnifiedFeeds";
+const PRODUCT_TIME_KEY = "bestProducts1SkuProductsTimeV4_UnifiedFeeds";
 const SKU_CART_STORAGE_KEY = "bestProducts1SharedCartV3";
 const SKU_CART_RESET_KEY = "bestProducts1SharedCartResetV3";
 const SKU_INQUIRY_PENDING_CLEAR_KEY = "bestProducts1:sku:inquiry-clear-pending:v1";
@@ -159,20 +161,21 @@ async function initAllData() {
     const timeout = setTimeout(() => controller.abort(), 12000);
     let feeds;
     try {
-      feeds = await Promise.all([PRODUCT_SHEET_URL, SHOES_SHEET_URL, COMBOS_SHEET_URL].map(async (url, index) => {
+      feeds = await Promise.all([PRODUCT_SHEET_URL, SHOES_SHEET_URL, COMBOS_SHEET_URL, ELECTRONICS_SHEET_URL].map(async (url, index) => {
         const response = await fetch(`${url}&_=${now}`, {cache:"no-store", signal:controller.signal});
         if (!response.ok) throw new Error("Could not load a product sheet.");
         const csv = await response.text();
         const headers = csv.replace(/^\uFEFF/, '').split(/\r?\n/)[0].split(',').map(v=>v.trim().toLowerCase());
-        const required = index===2 ? ['sku','name','items','price_catalog','price_perfume_list','image_url'] : index===1 ? ['sku','parent_sku','size','stock','price'] : ['sku','name','stock','price'];
+        const required = index===3 ? ['sku','brand','name','price_catalog','price_perfume_list','stock','image_url','sku2'] : index===2 ? ['sku','name','items','price_catalog','price_perfume_list','image_url'] : index===1 ? ['sku','parent_sku','size','stock','price'] : ['sku','name','stock','price'];
         if (!required.every(v=>headers.includes(v))) throw new Error("Product sheet headers are incomplete.");
-        const rows = parseProductCSV(csv).filter(p=>p.id&&p.name&&p.warehouse);
+        const rows = parseProductCSV(csv,index===3).filter(p=>p.id&&p.name&&p.warehouse);
+        if(index===3)return window.SkuOrderModel.electronics(rows,'perfume-list');
         if(index===1 && rows.some(p=>!/^([A-Z]+)-XZ-/i.test(p.id))) throw new Error("Unexpected Shoes row.");
-        return index ? rows : rows.filter(p=>!/^([A-Z]+)-XZ-/i.test(p.id));
+        return index ? rows : rows.filter(p=>!/^([A-Z]+)-(?:XZ|EL)-/i.test(p.id));
       }));
     } finally { controller.abort();clearTimeout(timeout); }
     const comboProducts=window.SkuOrderModel.combos(feeds[2],feeds[0],'SKU').map(p=>({...p,img:p.img||p.components[0]?.img||''}));
-    const products = [...feeds[0],...feeds[1],...comboProducts];
+    const products = [...feeds[0],...feeds[1],...comboProducts,...feeds[3]];
     if (!products.length) throw new Error("The product sheets are empty.");
 
     setProductData(products);
@@ -198,7 +201,7 @@ function runPageLogic() {
   if (typeof renderCart === "function") renderCart();
 }
 
-function parseProductCSV(csvText) {
+function parseProductCSV(csvText,rawNumbers=false) {
   const rows = [];
   let row = [];
   let value = "";
@@ -248,7 +251,7 @@ function parseProductCSV(csvText) {
       const product = {};
       headers.forEach((header, index) => {
         const rawValue = values[index] || "";
-        product[header] = numericFields.has(header)
+        product[header] = !rawNumbers && numericFields.has(header)
           ? rawValue === "" ? "" : Number(rawValue)
           : rawValue;
       });
