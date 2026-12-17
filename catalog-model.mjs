@@ -105,6 +105,9 @@ function warehouseCode(value) {
   return String(value || '').trim().toUpperCase().replace(/\s+WAREHOUSE$/, '').trim();
 }
 
+export function isBag(product){
+  return product?.product_type==='bag'||/^[A-Z]+-BAG-/i.test(String(product?.id||product?.sku||product?.name||'').trim());
+}
 export function isShoe(product) { return /^[A-Z]+-XZ-/i.test(String(product?.id || product?.sku || product?.name || '').trim()); }
 
 export function isGiftSet(product){
@@ -113,7 +116,7 @@ export function isGiftSet(product){
   const title=String(product?.name||'')+' '+String(product?.caption||'');
   return /^[A-Z]+-LH-/i.test(id)||/\b(sets?|gift\s*box|bundle|combo|combination)\b|组合|套装|礼盒/i.test(title)||/^box$/i.test(title.trim())||/\d+(?:\.\d+)?\s*ml\s*[*×x]\s*\d+/i.test(String(product?.ml||''));
 }
-export function productIdentity(product){return isCombo(product)?comboIdentity(product):isShoe(product)?{product_type:'shoe',parent_sku:String(product?.parent_sku||''),size:String(product?.size||'')}:isGiftSet(product)?{product_type:'set'}:{};}
+export function productIdentity(product){return isBag(product)?{product_type:'bag'}:isCombo(product)?comboIdentity(product):isShoe(product)?{product_type:'shoe',parent_sku:String(product?.parent_sku||''),size:String(product?.size||'')}:isGiftSet(product)?{product_type:'set'}:{};}
 export function productSpec(product){return isCombo(product)?`${(product.components||[]).reduce((n,p)=>n+Number(p.quantity||0),0)} pcs / combo`:isShoe(product)?(String(product?.size||'').trim()? 'Size '+String(product.size).trim():'Size details pending'):formatSize(product?.ml);}
 export function orderStockLimit(product){
   if(!product||isComingSoon(product)||!Number.isFinite(Number(product.price))||!(Number(product.price)>0)||BLOCKED_STATUSES.has(String(product.stock_status||'').trim().toUpperCase()))return 0;
@@ -220,7 +223,7 @@ export function getOrderSummary(items, tiers = [], catalog = []) {
     subtotalCents += priceCents * quantity;
     const current=catalog.find(p=>String(p.id||p.sku).toUpperCase()===String(item.name||item.id||item.sku).toUpperCase()&&warehouseCode(p.warehouse)===warehouseCode(item.warehouse));
     const identity=current||item;
-    if(!isCombo(identity)&&!isShoe(identity)&&!isGiftSet(identity)&&identity.product_type!=='shoe'&&identity.product_type!=='set'){discountQty+=quantity;discountSubtotalCents+=priceCents*quantity;}
+    if(!isBag(identity)&&!isCombo(identity)&&!isShoe(identity)&&!isGiftSet(identity)&&identity.product_type!=='shoe'&&identity.product_type!=='set'){discountQty+=quantity;discountSubtotalCents+=priceCents*quantity;}
     if (`${normalizeText(item.brand)} ${normalizeText(item.caption)}`.replace(/\s+/g, '').includes('louisvuitton')) lvQty += quantity;
   }
   const tier = (Array.isArray(tiers) ? tiers : []).find(({ min, max }) => discountQty >= min && discountQty <= max);
