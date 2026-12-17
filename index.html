@@ -660,8 +660,8 @@
 
     <script src="inquiry-sync.js?v=20261009-manual-sku-sync"></script>
     <script src="sku-notice.js?v=20261009-manual-sku-sync"></script>
-    <script type="module" src="sku-model.mjs?v=20261217-bags2"></script>
-    <script src="db.js?v=20261217-bags2"></script>
+    <script type="module" src="sku-model.mjs?v=20261217-bags3"></script>
+    <script src="db.js?v=20261217-bags3"></script>
 
     <script>
       let currentBrandFilter = "all";
@@ -825,7 +825,7 @@
           const button = document.createElement("button");
           button.className = `nav-btn warehouse-btn${currentWarehouseFilter === warehouse ? " active" : ""}`;
           button.dataset.warehouse = warehouse;
-          button.textContent = warehouse === "all" ? "All Warehouses" : `${warehouse} Warehouse`;
+          button.textContent = warehouse === "all" ? "All Warehouses" : warehouse==="BAG"?"Bags":`${warehouse} Warehouse`;
           warehouseFilterContainer.appendChild(button);
         });
       }
@@ -892,7 +892,7 @@
 
         skuModalTitle.textContent = currentWarehouseFilter === "all"
           ? "Low / Unavailable Product SKUs"
-          : `${currentWarehouseFilter} Warehouse Low / Unavailable SKUs`;
+          : `${currentWarehouseFilter==="BAG"?"Bags":currentWarehouseFilter+" Warehouse"} Low / Unavailable SKUs`;
         document.getElementById("modal-sku-list").textContent = listText;
         skuModal.classList.add("open");
 
@@ -1008,7 +1008,7 @@
               <p class="product-id">${displaySku}</p>
               <p class="product-name">${perfume.name}${shoe ? ` · Size ${orderProduct.size || "pending"}` : ""}</p>
               <p class="product-price">$${Number(orderProduct.price || perfume.price).toFixed(2)}</p>
-              <span class="warehouse-badge${!isAvailable || isComingSoon ? " low-stock" : ""}">${warehouseCode || "Unknown"} Warehouse · ${inventoryLabel}</span>
+              <span class="warehouse-badge${!isAvailable || isComingSoon ? " low-stock" : ""}">${warehouseCode==="BAG"?"Bags":(warehouseCode || "Unknown")+" Warehouse"} · ${inventoryLabel}</span>
             </div>
             
             <button class="add-to-cart-btn ${!isAvailable || isComingSoon ? "oos-allowed" : ""}" data-id="${perfume.id}" ${canSelect ? "" : "disabled"}>
@@ -1164,7 +1164,7 @@
             product.gender,
             product.notes,
           ].join(" ");
-          const match = source.match(/\b(IL|TX)\s*(?:WAREHOUSE)?\b/i);
+          const match = source.match(/\b(IL|TX|BAG)\s*(?:WAREHOUSE)?\b/i);
           return match ? match[1].toUpperCase() : "";
         }
 
@@ -1321,7 +1321,7 @@
           for (let index = 0; index < lines.length; index += 1) {
             const rawLine = lines[index];
             const cleanLine = rawLine.replace(/\*/g, "").trim();
-            const warehouseMatch = cleanLine.match(/^([A-Za-z]{2,10})\s+Warehouse$/i);
+            if (/^Bags(?:$| *[|])/i.test(cleanLine)) { currentWarehouse="BAG"; continue; } const warehouseMatch = cleanLine.match(/^([A-Za-z]{2,10})\s+Warehouse$/i);
             if (warehouseMatch) {
               currentWarehouse = warehouseMatch[1].toUpperCase();
               continue;

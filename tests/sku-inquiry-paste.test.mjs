@@ -89,9 +89,9 @@ test('product refresh joins both feeds atomically and retains a complete cache o
   const page=createPage(),csv='sku,parent_sku,name,size,stock,price\nTX-XZ-04-40,TX-XZ-04,Air Jordan,40,11,137\n';
   const urls=[];page.sandbox.fetch=async url=>{urls.push(url);return {ok:true,text:async()=>url.includes('gid=614120026')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\n':url.includes('gid=612031028')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\n':url.includes('gid=531106001')?csv:url.includes('gid=826113014')?'sku,name,items,price_catalog,price_perfume_list,image_url\n':'sku,name,stock,price\nIL-B008,Valentino,377,36\n'};};
   await page.sandbox.initAllData();assert.equal(urls.length,5);assert.equal(page.sandbox.perfumeDB.length,2);assert.equal(page.sandbox.perfumeDB[1].size,'40');
-  const cached=page.memory.get('bestProducts1SkuProductsV5_Bags');page.memory.set('bestProducts1SkuProductsTimeV5_Bags','1');
+  const cached=page.memory.get('bestProducts1SkuProductsV6_Bags');page.memory.set('bestProducts1SkuProductsTimeV6_Bags','1');
   page.sandbox.console.error=()=>{};page.sandbox.fetch=async url=>({ok:!url.includes('gid=531106001'),text:async()=>'sku,name,stock,price\nIL-B008,New,377,99\n'});
-  await page.sandbox.initAllData();assert.equal(page.sandbox.perfumeDB[0].price,36);assert.equal(page.memory.get('bestProducts1SkuProductsV5_Bags'),cached);
+  await page.sandbox.initAllData();assert.equal(page.sandbox.perfumeDB[0].price,36);assert.equal(page.memory.get('bestProducts1SkuProductsV6_Bags'),cached);
 });
 test('low-stock SKU copy respects perfume and shoe stock thresholds separately',()=>{
   const page=createPage();page.sandbox.perfumeDB.push(shoe('40',11),shoe('41',0));
@@ -102,7 +102,7 @@ test('low-stock SKU copy respects perfume and shoe stock thresholds separately',
 
 test('both SKU pages load helper and accessible notice before cache-busted database',()=>{
   for(const page of ['index.html','cart.html']){
-    const html=source(page),helper=html.indexOf('src="inquiry-sync.js?v=20261009-manual-sku-sync"'),notice=html.indexOf('src="sku-notice.js?v=20261009-manual-sku-sync"'),database=html.indexOf('src="db.js?v=20261217-bags2"');
+    const html=source(page),helper=html.indexOf('src="inquiry-sync.js?v=20261009-manual-sku-sync"'),notice=html.indexOf('src="sku-notice.js?v=20261009-manual-sku-sync"'),database=html.indexOf('src="db.js?v=20261217-bags3"');
     assert.ok(helper>=0&&notice>helper&&database>notice);
   }
   assert.match(source('sku-notice.js'),/aria-live.*polite/);assert.match(source('sku-notice.js'),/pointer-events:none/);
@@ -202,7 +202,7 @@ test('moved electronics use perfume-list metadata stock and price, still paste a
  const page=createPage();page.sandbox.fetch=async url=>({ok:true,text:async()=>url.includes('gid=614120026')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\n':url.includes('gid=612031028')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\nTX-EL-C6-BLACK,JBL,Charge 6,59,69,19,photo.webp,C6 black':url.includes('gid=531106001')?'sku,parent_sku,size,stock,price\n':url.includes('gid=826113014')?'sku,name,items,price_catalog,price_perfume_list,image_url\n':'sku,name,stock,price\nIL-B008,Valentino,377,36\nTX-EL-C6-BLACK,Obsolete,999,999'});
  await page.sandbox.initAllData();const p=page.sandbox.perfumeDB.filter(p=>p.id==='TX-EL-C6-BLACK');assert.equal(p.length,1);assert.equal(p[0].price,69);assert.equal(p[0].stock,19);assert.equal(p[0].sku2,'C6 black');
  page.paste('TX-EL-C6-BLACK*2');assert.deepEqual(page.inquiry().items,[{sku:'TX-EL-C6-BLACK',warehouse:'TX',quantity:2}]);assert.deepEqual(page.alerts,[]);
- const cache=page.memory.get('bestProducts1SkuProductsV5_Bags');page.memory.set('bestProducts1SkuProductsTimeV5_Bags','1');page.sandbox.console.error=()=>{};page.sandbox.fetch=async()=>({ok:false});await page.sandbox.initAllData();assert.equal(page.memory.get('bestProducts1SkuProductsV5_Bags'),cache);
+ const cache=page.memory.get('bestProducts1SkuProductsV6_Bags');page.memory.set('bestProducts1SkuProductsTimeV6_Bags','1');page.sandbox.console.error=()=>{};page.sandbox.fetch=async()=>({ok:false});await page.sandbox.initAllData();assert.equal(page.memory.get('bestProducts1SkuProductsV6_Bags'),cache);
 });
 
 
@@ -212,8 +212,8 @@ test('electronics raw CSV numbers cannot turn malformed hexadecimal inventory in
 });
 
 test('bags paste and sync without adding to discount quantity',async()=>{
- const page=createPage();page.sandbox.fetch=async url=>({ok:true,text:async()=>url.includes('gid=614120026')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\nTX-BAG-001,Example,Tote,71,81,19,tote.webp,Tote':url.includes('gid=612031028')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\nTX-EL-C6-BLACK,JBL,Charge 6,59,69,19,photo.webp,C6 black':url.includes('gid=531106001')?'sku,parent_sku,size,stock,price\n':url.includes('gid=826113014')?'sku,name,items,price_catalog,price_perfume_list,image_url\n':'sku,name,stock,price\nIL-B008,Valentino,377,36\nTX-EL-C6-BLACK,Obsolete,999,999'});
- await page.sandbox.initAllData();const p=page.sandbox.perfumeDB.filter(p=>p.id==='TX-BAG-001');assert.equal(p.length,1);assert.equal(p[0].price,81);assert.equal(p[0].stock,19);assert.equal(p[0].sku2,'Tote');
- page.paste('TX-BAG-001*2');assert.deepEqual(page.inquiry().items,[{sku:'TX-BAG-001',warehouse:'TX',quantity:2}]);assert.deepEqual(page.alerts,[]);
+ const page=createPage();page.sandbox.fetch=async url=>({ok:true,text:async()=>url.includes('gid=614120026')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\nBBYD-082,Example,Tote,71,81,19,tote.webp,Tote':url.includes('gid=612031028')?'sku,brand,name,price_catalog,price_perfume_list,stock,image_url,sku2\nTX-EL-C6-BLACK,JBL,Charge 6,59,69,19,photo.webp,C6 black':url.includes('gid=531106001')?'sku,parent_sku,size,stock,price\n':url.includes('gid=826113014')?'sku,name,items,price_catalog,price_perfume_list,image_url\n':'sku,name,stock,price\nIL-B008,Valentino,377,36\nTX-EL-C6-BLACK,Obsolete,999,999'});
+ await page.sandbox.initAllData();const p=page.sandbox.perfumeDB.filter(p=>p.id==='BAG-BBYD-082');assert.equal(p.length,1);assert.equal(p[0].price,81);assert.equal(p[0].stock,19);assert.equal(p[0].sku2,'Tote');
+ page.paste('Bags\n• BAG-BBYD-082 × 2 - Tote');assert.deepEqual(page.inquiry().items,[{sku:'BAG-BBYD-082',warehouse:'BAG',quantity:2}]);assert.deepEqual(page.alerts,[]);
  assert.equal(page.sandbox.SkuOrderModel.summary(page.cart(),[],page.sandbox.perfumeDB).discountQty,0);
 });

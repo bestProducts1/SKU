@@ -106,7 +106,7 @@ function warehouseCode(value) {
 }
 
 export function isBag(product){
-  return product?.product_type==='bag'||/^[A-Z]+-BAG-/i.test(String(product?.id||product?.sku||product?.name||'').trim());
+  return product?.product_type==='bag'||/^(?:[A-Z]+-)?BAG-/i.test(String(product?.id||product?.sku||product?.name||'').trim());
 }
 export function isShoe(product) { return /^[A-Z]+-XZ-/i.test(String(product?.id || product?.sku || product?.name || '').trim()); }
 

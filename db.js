@@ -9,8 +9,8 @@ const BAGS_SHEET_URL = PRODUCT_SHEET_URL.replace('gid=1967485424','gid=614120026
 const ELECTRONICS_SHEET_URL = PRODUCT_SHEET_URL.replace('gid=1967485424','gid=612031028');
 
 const CACHE_DURATION = 5 * 60 * 1000;
-const PRODUCT_CACHE_KEY = "bestProducts1SkuProductsV5_Bags";
-const PRODUCT_TIME_KEY = "bestProducts1SkuProductsTimeV5_Bags";
+const PRODUCT_CACHE_KEY = "bestProducts1SkuProductsV6_Bags";
+const PRODUCT_TIME_KEY = "bestProducts1SkuProductsTimeV6_Bags";
 const SKU_CART_STORAGE_KEY = "bestProducts1SharedCartV3";
 const SKU_CART_RESET_KEY = "bestProducts1SharedCartResetV3";
 const SKU_INQUIRY_PENDING_CLEAR_KEY = "bestProducts1:sku:inquiry-clear-pending:v1";
@@ -169,7 +169,7 @@ async function initAllData() {
         const headers = csv.replace(/^\uFEFF/, '').split(/\r?\n/)[0].split(',').map(v=>v.trim().toLowerCase());
         const required = index>=3 ? ['sku','brand','name','price_catalog','price_perfume_list','stock','image_url','sku2'] : index===2 ? ['sku','name','items','price_catalog','price_perfume_list','image_url'] : index===1 ? ['sku','parent_sku','size','stock','price'] : ['sku','name','stock','price'];
         if (!required.every(v=>headers.includes(v))) throw new Error("Product sheet headers are incomplete.");
-        const rows = parseProductCSV(csv,index>=3).filter(p=>p.id&&p.name&&p.warehouse);
+        const rows = parseProductCSV(csv,index>=3).filter(p=>p.id&&p.name&&(index===4||p.warehouse));
         if(index===4)return window.SkuOrderModel.bags(rows,'perfume-list');
         if(index===3)return window.SkuOrderModel.electronics(rows,'perfume-list');
         if(index===1 && rows.some(p=>!/^([A-Z]+)-XZ-/i.test(p.id))) throw new Error("Unexpected Shoes row.");
